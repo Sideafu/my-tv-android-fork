@@ -169,10 +169,10 @@ class LeanbackAppView(
             return true
         }
 
-        override fun onFling(e1: MotionEvent?, e2: MotionEvent?, velocityX: Float, velocityY: Float): Boolean {
+        override fun onFling(e1: MotionEvent, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
             val cs = contentState ?: return false
-            val dx = (e2?.x ?: 0f) - (e1?.x ?: 0f)
-            val dy = (e2?.y ?: 0f) - (e1?.y ?: 0f)
+            val dx = e2.x - e1.x
+            val dy = e2.y - e1.y
             val speedThreshold = context.dp(100f).toFloat()
             val distanceThreshold = context.dp(10f).toFloat()
             if (abs(dx) > abs(dy)) {
