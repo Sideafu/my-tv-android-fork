@@ -18,11 +18,11 @@ class GitRepository : Loggable() {
         try {
             with(client.newCall(request).execute()) {
                 if (!isSuccessful) {
-                    throw Exception("获取最新发行版失败: $code")
+                    throw Exception("获取最新发行版失败: ${code()}")
                 }
 
                 val parser = GitReleaseParser.instances.first { it.isSupport(url) }
-                return@with parser.parse(body!!.string())
+                return@with parser.parse(body()!!.string())
             }
         } catch (ex: Exception) {
             log.e("获取最新发行版失败", ex)

@@ -136,7 +136,7 @@ private class EpgXmlRepository : FileCacheRepository("epg.xml") {
         try {
             with(client.newCall(request).execute()) {
                 if (!isSuccessful) {
-                    throw Exception("获取远程节目单xml失败: $code")
+                    throw Exception("获取远程节目单xml失败: ${code()}")
                 }
 
                 val fetcher = EpgFetcher.instances.first { it.isSupport(url) }

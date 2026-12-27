@@ -1,7 +1,6 @@
 package top.yogiczy.mytv.ui.screens.leanback.video.player
 
 import android.view.SurfaceView
-import androidx.media3.common.PlaybackException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

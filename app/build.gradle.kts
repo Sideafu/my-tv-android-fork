@@ -4,7 +4,6 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
-    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -20,15 +19,10 @@ android {
 
     defaultConfig {
         applicationId = "top.yogiczy.mytv"
-        minSdk = 21
+        minSdk = 17
         targetSdk = 34
         versionCode = 1
         versionName = "1.4.4"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        vectorDrawables {
-            useSupportLibrary = true
-        }
 
         ndk {
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
@@ -51,9 +45,6 @@ android {
     }
     kotlinOptions {
         jvmTarget = "1.8"
-    }
-    buildFeatures {
-        compose = true
     }
     packaging {
         resources {
@@ -80,26 +71,8 @@ android {
 
 dependencies {
 
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.activity.compose)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.material3)
     implementation(libs.kotlinx.collections.immutable)
-    implementation(libs.androidx.material.icons.extended)
-
-    // TV Compose
-    implementation(libs.androidx.tv.foundation)
-    implementation(libs.androidx.tv.material)
-
-    // 播放器
-    implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.exoplayer.hls)
-    implementation(libs.androidx.media3.exoplayer.rtsp)
+    implementation(libs.kotlinx.coroutines.android)
 
     // 序列化
     implementation(libs.kotlinx.serialization)
@@ -108,16 +81,15 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.androidasync)
 
+    // 播放器
+    implementation(libs.exoplayer)
+    implementation(libs.exoplayer.hls)
+    implementation(libs.exoplayer.rtsp)
+
     // 二维码
-    implementation(libs.qrose)
+    implementation(libs.zxing.core)
 
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
 
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.ui.test.junit4)
-    debugImplementation(libs.androidx.ui.tooling)
-    debugImplementation(libs.androidx.ui.test.manifest)
 }

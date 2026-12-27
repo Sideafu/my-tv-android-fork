@@ -1,11 +1,11 @@
 package top.yogiczy.mytv.activities
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import top.yogiczy.mytv.ui.utils.SP
 
-class MainActivity : ComponentActivity() {
+class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -15,7 +15,6 @@ class MainActivity : ComponentActivity() {
             SP.AppDeviceDisplayType.PAD -> PadActivity::class.java
         }
 
-        // TODO 切换时变化生硬
         startActivity(Intent(this, activityClass).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         })

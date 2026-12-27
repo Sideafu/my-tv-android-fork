@@ -8,7 +8,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okio.BufferedSource
 import okio.ForwardingSource
-import okio.buffer
+import okio.Okio
 import java.io.File
 import java.io.FileOutputStream
 
@@ -28,11 +28,11 @@ object Downloader : Loggable() {
             try {
                 with(client.newCall(request).execute()) {
                     if (!isSuccessful) {
-                        throw Exception("下载文件失败: $code")
+                        throw Exception("下载文件失败: ${code()}")
                     }
 
                     val file = File(filePath)
-                    FileOutputStream(file).use { fos -> fos.write(body!!.bytes()) }
+                    FileOutputStream(file).use { fos -> fos.write(body()!!.bytes()) }
                 }
             } catch (ex: Exception) {
                 log.e("下载文件失败", ex)
@@ -44,12 +44,12 @@ object Downloader : Loggable() {
         private val originalResponse: okhttp3.Response,
         private val onProgressCb: ((Int) -> Unit)?,
     ) : okhttp3.ResponseBody() {
-        override fun contentLength() = originalResponse.body!!.contentLength()
+        override fun contentLength() = originalResponse.body()!!.contentLength()
 
-        override fun contentType() = originalResponse.body?.contentType()
+        override fun contentType() = originalResponse.body()!!.contentType()
 
         override fun source(): BufferedSource {
-            return object : ForwardingSource(originalResponse.body!!.source()) {
+            return Okio.buffer(object : ForwardingSource(originalResponse.body()!!.source()) {
                 var totalBytesRead = 0L
 
                 override fun read(sink: okio.Buffer, byteCount: Long): Long {
@@ -61,7 +61,7 @@ object Downloader : Loggable() {
                     }
                     return bytesRead
                 }
-            }.buffer()
+            })
         }
     }
 }

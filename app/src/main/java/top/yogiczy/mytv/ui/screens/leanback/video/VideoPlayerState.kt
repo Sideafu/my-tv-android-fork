@@ -1,38 +1,55 @@
 package top.yogiczy.mytv.ui.screens.leanback.video
 
+import android.content.Context
 import android.view.SurfaceView
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import top.yogiczy.mytv.ui.screens.leanback.video.player.LeanbackMedia3VideoPlayer
+import kotlinx.coroutines.CoroutineScope
+import top.yogiczy.mytv.ui.screens.leanback.video.player.LeanbackExo2VideoPlayer
 import top.yogiczy.mytv.ui.screens.leanback.video.player.LeanbackVideoPlayer
 
 /**
- * 播放器状态
+ * 播放器状态（替代原 Compose State）
  */
-@Stable
 class LeanbackVideoPlayerState(
-    private val instance: LeanbackVideoPlayer,
+    context: Context,
+    coroutineScope: CoroutineScope,
     private val defaultAspectRatioProvider: () -> Float? = { null },
+    var onChanged: () -> Unit = {},
 ) {
-    /** 视频宽高比 */
-    var aspectRatio by mutableFloatStateOf(16f / 9f)
+    private val instance = LeanbackExo2VideoPlayer(context, coroutineScope)
+    private val changeListeners = mutableListOf<() -> Unit>()
 
-    /** 错误 */
-    var error by mutableStateOf<String?>(null)
+    var aspectRatio: Float = defaultAspectRatioProvider() ?: (16f / 9f)
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyChanged()
+            }
+        }
 
-    /** 元数据 */
-    var metadata by mutableStateOf(LeanbackVideoPlayer.Metadata())
+    var error: String? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyChanged()
+            }
+        }
+
+    var metadata: LeanbackVideoPlayer.Metadata = LeanbackVideoPlayer.Metadata()
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyChanged()
+            }
+        }
+
+    fun addOnChangedListener(listener: () -> Unit) {
+        changeListeners.add(listener)
+    }
+
+    private fun notifyChanged() {
+        onChanged()
+        changeListeners.toList().forEach { it() }
+    }
 
     fun prepare(url: String) {
         error = null
@@ -71,71 +88,30 @@ class LeanbackVideoPlayerState(
         instance.initialize()
         instance.onResolution { width, height ->
             val defaultAspectRatio = defaultAspectRatioProvider()
-
             if (defaultAspectRatio == null) {
-                if (width > 0 && height > 0) aspectRatio = width.toFloat() / height
+                if (width > 0 && height > 0) {
+                    aspectRatio = width.toFloat() / height
+                }
             } else {
                 aspectRatio = defaultAspectRatio
             }
         }
         instance.onError { ex ->
-            error = if (ex != null) "${ex.errorCodeName}(${ex.errorCode})"
-            else null
-
-            if (error != null) onErrorListeners.forEach { it.invoke() }
-
+            error = if (ex != null) "${ex.errorCodeName}(${ex.errorCode})" else null
+            if (error != null) onErrorListeners.toList().forEach { it.invoke() }
         }
-        instance.onReady { onReadyListeners.forEach { it.invoke() } }
+        instance.onReady { onReadyListeners.toList().forEach { it.invoke() } }
         instance.onBuffering { if (it) error = null }
         instance.onPrepared { }
         instance.onMetadata { metadata = it }
-        instance.onCutoff { onCutoffListeners.forEach { it.invoke() } }
+        instance.onCutoff { onCutoffListeners.toList().forEach { it.invoke() } }
     }
 
     fun release() {
         onReadyListeners.clear()
         onErrorListeners.clear()
+        onCutoffListeners.clear()
+        changeListeners.clear()
         instance.release()
     }
-}
-
-@Composable
-fun rememberLeanbackVideoPlayerState(
-    defaultAspectRatioProvider: () -> Float? = { null },
-): LeanbackVideoPlayerState {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val coroutineScope = rememberCoroutineScope()
-    val state = remember {
-        LeanbackVideoPlayerState(
-            LeanbackMedia3VideoPlayer(context, coroutineScope),
-            defaultAspectRatioProvider = defaultAspectRatioProvider,
-        )
-    }
-
-    DisposableEffect(Unit) {
-        state.initialize()
-
-        onDispose {
-            state.release()
-        }
-    }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                state.play()
-            } else if (event == Lifecycle.Event.ON_STOP) {
-                state.pause()
-            }
-        }
-
-        lifecycleOwner.lifecycle.addObserver(observer)
-
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    return state
 }

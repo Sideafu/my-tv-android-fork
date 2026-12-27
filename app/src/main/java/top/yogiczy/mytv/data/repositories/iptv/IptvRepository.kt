@@ -30,10 +30,10 @@ class IptvRepository : FileCacheRepository("iptv.txt") {
         try {
             with(client.newCall(request).execute()) {
                 if (!isSuccessful) {
-                    throw Exception("获取远程直播源失败: $code")
+                    throw Exception("获取远程直播源失败: ${code()}")
                 }
 
-                return@with body!!.string()
+                return@with body()!!.string()
             }
         } catch (ex: Exception) {
             log.e("获取远程直播源失败", ex)
