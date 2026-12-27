@@ -66,6 +66,9 @@ class LeanbackAppView(
     private val handler = Handler(Looper.getMainLooper())
     private val contentLayer = FrameLayout(context)
     private val topLayer = FrameLayout(context)
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var touchDownTime = 0L
 
     private val dateTimeView = LeanbackDateTimeView(context, metrics)
     private val channelNoView = LeanbackChannelNoView(context, metrics) { no ->
@@ -169,27 +172,6 @@ class LeanbackAppView(
             return true
         }
 
-        override fun onFling(e1: MotionEvent, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-            val cs = contentState ?: return false
-            val dx = e2.x - e1.x
-            val dy = e2.y - e1.y
-            val speedThreshold = context.dp(100f).toFloat()
-            val distanceThreshold = context.dp(10f).toFloat()
-            if (abs(dx) > abs(dy)) {
-                if (abs(dx) >= distanceThreshold && abs(velocityX) >= speedThreshold) {
-                    if (dx > 0) cs.changeCurrentIptvUrlToPrev() else cs.changeCurrentIptvUrlToNext()
-                    return true
-                }
-            } else if (abs(dy) >= distanceThreshold && abs(velocityY) >= speedThreshold) {
-                if (dy > 0) {
-                    if (SP.iptvChannelChangeFlip) cs.changeCurrentIptvToNext() else cs.changeCurrentIptvToPrev()
-                } else {
-                    if (SP.iptvChannelChangeFlip) cs.changeCurrentIptvToPrev() else cs.changeCurrentIptvToNext()
-                }
-                return true
-            }
-            return false
-        }
     })
 
     init {
@@ -750,6 +732,34 @@ class LeanbackAppView(
                 !cs.isPanelVisible && !cs.isSettingsVisible && !cs.isQuickPanelVisible &&
                 !loadingSettingsVisible && updateDialogView?.isShowing != true
         if (intercept) {
+            val cs = contentState
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    touchDownX = ev.x
+                    touchDownY = ev.y
+                    touchDownTime = ev.eventTime
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dt = (ev.eventTime - touchDownTime).coerceAtLeast(1L)
+                    val dx = ev.x - touchDownX
+                    val dy = ev.y - touchDownY
+                    val vx = dx / dt * 1000f
+                    val vy = dy / dt * 1000f
+                    val speedThreshold = context.dp(100f).toFloat()
+                    val distanceThreshold = context.dp(10f).toFloat()
+                    if (abs(dx) > abs(dy)) {
+                        if (abs(dx) >= distanceThreshold && abs(vx) >= speedThreshold) {
+                            if (dx > 0) cs?.changeCurrentIptvUrlToPrev() else cs?.changeCurrentIptvUrlToNext()
+                        }
+                    } else if (abs(dy) >= distanceThreshold && abs(vy) >= speedThreshold) {
+                        if (dy > 0) {
+                            if (SP.iptvChannelChangeFlip) cs?.changeCurrentIptvToNext() else cs?.changeCurrentIptvToPrev()
+                        } else {
+                            if (SP.iptvChannelChangeFlip) cs?.changeCurrentIptvToPrev() else cs?.changeCurrentIptvToNext()
+                        }
+                    }
+                }
+            }
             gestureDetector.onTouchEvent(ev)
             return true
         }
