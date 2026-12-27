@@ -54,10 +54,10 @@ class LeanbackMainContentState(
         }
 
     init {
-        currentIptv = iptvGroupList.iptvList.getOrElse(SP.iptvLastIptvIdx) {
+        val initialIptv = iptvGroupList.iptvList.getOrElse(SP.iptvLastIptvIdx) {
             iptvGroupList.firstOrNull()?.iptvList?.firstOrNull() ?: Iptv()
         }
-        changeCurrentIptv(currentIptv)
+        changeCurrentIptv(initialIptv)
 
         videoPlayerState.onReady {
             coroutineScope.launch {

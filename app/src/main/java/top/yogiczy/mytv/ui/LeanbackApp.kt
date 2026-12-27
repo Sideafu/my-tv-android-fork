@@ -70,6 +70,7 @@ class LeanbackAppView(
     private val dateTimeView = LeanbackDateTimeView(context, metrics)
     private val channelNoView = LeanbackChannelNoView(context, metrics) { no ->
         contentState?.changeCurrentIptvToChannelNo(no)
+        render()
     }
     private val tempPanelView = LeanbackTempPanelView(context, metrics)
     private val fpsView = LeanbackFpsView(context)
@@ -442,7 +443,10 @@ class LeanbackAppView(
         }
         val settingsVisible = loadingSettingsVisible || cs?.isSettingsVisible == true
         if (settingsVisible && !settingsWasVisible) {
-            settingsView?.post { settingsView?.requestInitialFocus() }
+            settingsView?.post {
+                settingsView?.refreshOnShow()
+                settingsView?.requestInitialFocus()
+            }
         }
         settingsView?.visibility = if (settingsVisible) View.VISIBLE else View.GONE
         settingsWasVisible = settingsVisible
@@ -693,6 +697,7 @@ class LeanbackAppView(
                     if (number != null) {
                         if (SP.iptvChannelNoSelectEnable) {
                             channelNoView.input(number)
+                            render()
                         }
                         return true
                     }

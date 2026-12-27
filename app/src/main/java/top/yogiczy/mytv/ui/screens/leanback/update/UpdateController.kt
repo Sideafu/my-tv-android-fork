@@ -2,6 +2,7 @@ package top.yogiczy.mytv.ui.screens.leanback.update
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import kotlinx.coroutines.CoroutineScope
@@ -138,7 +139,10 @@ class LeanbackUpdateController(
         } else {
             pendingInstallPermission = true
             try {
-                val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}")
+                )
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)
             } catch (e: Exception) {

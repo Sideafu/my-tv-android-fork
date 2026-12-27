@@ -48,6 +48,7 @@ class LeanbackExo2VideoPlayer(
             .setUserAgent(SP.videoPlayerUserAgent)
             .setConnectTimeoutMs(SP.videoPlayerLoadTimeout.toInt())
             .setReadTimeoutMs(SP.videoPlayerLoadTimeout.toInt())
+            .setKeepPostFor302Redirects(true)
             .setAllowCrossProtocolRedirects(true)
     )
 
@@ -176,9 +177,10 @@ class LeanbackExo2VideoPlayer(
 
     override fun prepare(url: String) {
         currentUrl = url
-        hlsTried = false
-        otherTried = false
-        prepareInternal(url, inferType(url))
+        val type = inferType(url)
+        hlsTried = type == TYPE_HLS
+        otherTried = type == TYPE_OTHER
+        prepareInternal(url, type)
     }
 
     private fun prepareInternal(url: String, type: Int) {
@@ -186,6 +188,9 @@ class LeanbackExo2VideoPlayer(
             triggerError(PlaybackException.UNSUPPORTED_TYPE)
             return
         }
+        updatePositionJob?.cancel()
+        updatePositionJob = null
+        triggerCurrentPosition(-1)
         currentType = type
         val uri = Uri.parse(url)
         val mediaSource: MediaSource = when (type) {

@@ -9,7 +9,9 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.FrameLayout
+import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
@@ -26,8 +28,10 @@ import top.yogiczy.mytv.ui.screens.leanback.video.player.LeanbackVideoPlayer
 import top.yogiczy.mytv.ui.utils.SP
 import top.yogiczy.mytv.ui.view.SimpleTextAdapter
 import top.yogiczy.mytv.ui.view.UiColors
+import top.yogiczy.mytv.ui.view.FocusableRowView
 import top.yogiczy.mytv.ui.view.UiMetrics
 import top.yogiczy.mytv.ui.view.LeanbackInfoPanel
+import top.yogiczy.mytv.ui.view.LeanbackToast
 import top.yogiczy.mytv.ui.view.dp
 import top.yogiczy.mytv.utils.humanizeMs
 import java.text.SimpleDateFormat
@@ -55,7 +59,8 @@ class LeanbackPanelView(
     private val onClose: () -> Unit = {},
 ) : FrameLayout(context) {
     private val handler = Handler(Looper.getMainLooper())
-    private val dateFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val dateFormat = SimpleDateFormat("MM/dd EEE", Locale.getDefault())
     private val timeText = TextView(context).apply {
         setTextColor(UiColors.onSurface)
         textSize = 18f
@@ -101,6 +106,7 @@ class LeanbackPanelView(
     }
 
     private var selectedGroupIndex = 0
+    private var selectionInitialized = false
     private var groups: List<IptvGroup> = emptyList()
     private var channels: List<Iptv> = emptyList()
     private var timeoutRunnable: Runnable? = null
@@ -116,6 +122,11 @@ class LeanbackPanelView(
             false
         }
         resetAutoClose()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+        if (event?.action == KeyEvent.ACTION_DOWN) resetAutoClose()
+        return super.dispatchKeyEvent(event)
     }
 
     private fun buildContent(): View {
@@ -192,6 +203,7 @@ class LeanbackPanelView(
 
     fun show() {
         visibility = View.VISIBLE
+        selectionInitialized = false
         refresh()
         resetAutoClose()
         channelList.post { channelList.requestFocus() }
@@ -210,7 +222,8 @@ class LeanbackPanelView(
         if (visibility != View.VISIBLE) return
         val current = currentIptvProvider()
         channelNoText.text = (iptvGroupList.iptvIdx(current) + 1).toString().padStart(2, '0')
-        timeText.text = dateFormat.format(Date())
+        val now = Date()
+        timeText.text = dateFormat.format(now) + "\n" + timeFormat.format(now)
 
         val favoriteEnabled = SP.iptvChannelFavoriteEnable
         groups = buildList {
@@ -221,17 +234,24 @@ class LeanbackPanelView(
         val currentGroupIdx = iptvGroupList.indexOfFirst { group ->
             group.iptvList.any { it == current }
         }
-        selectedGroupIndex = when {
-            favoriteListVisibleProvider() && favoriteEnabled -> groups.lastIndex
-            currentGroupIdx >= 0 -> currentGroupIdx
-            else -> 0
+        val favoriteListVisible = favoriteEnabled &&
+            favoriteListVisibleProvider() &&
+            SP.iptvChannelFavoriteList.isNotEmpty()
+        if (!selectionInitialized) {
+            selectedGroupIndex = when {
+                favoriteListVisible -> groups.lastIndex
+                currentGroupIdx >= 0 -> currentGroupIdx
+                else -> 0
+            }
+            selectionInitialized = true
         }
         if (!favoriteEnabled && selectedGroupIndex == groups.lastIndex && groups.isNotEmpty()) {
             selectedGroupIndex = 0
         }
+        if (selectedGroupIndex !in groups.indices) selectedGroupIndex = 0
 
         val group = groups.getOrNull(selectedGroupIndex)
-        channels = if (favoriteListVisibleProvider() && favoriteEnabled) {
+        channels = if (favoriteEnabled && selectedGroupIndex == groups.lastIndex) {
             iptvGroupList.iptvList.filter { SP.iptvChannelFavoriteList.contains(it.channelName) }
         } else {
             group?.iptvList?.toList() ?: emptyList()
@@ -239,9 +259,13 @@ class LeanbackPanelView(
 
         groupList.adapter = SimpleTextAdapter(context, groups.map { it.name }.toMutableList())
         groupList.setOnItemClickListener { _, _, position, _ ->
-            selectedGroupIndex = position
             val selected = groups.getOrNull(position) ?: return@setOnItemClickListener
             val isFavorite = favoriteEnabled && position == groups.lastIndex
+            if (isFavorite && SP.iptvChannelFavoriteList.isEmpty()) {
+                LeanbackToast.show("没有收藏的频道")
+                return@setOnItemClickListener
+            }
+            selectedGroupIndex = position
             onFavoriteListVisibleChanged(isFavorite)
             channels = if (isFavorite) {
                 iptvGroupList.iptvList.filter { SP.iptvChannelFavoriteList.contains(it.channelName) }
@@ -273,18 +297,75 @@ class LeanbackPanelView(
     }
 
     private fun bindChannels() {
-        channelList.adapter = SimpleTextAdapter(context, channels.map { it.name }.toMutableList())
+        channelList.adapter = object : BaseAdapter() {
+            override fun getCount(): Int = channels.size
+            override fun getItem(position: Int): Any = channels[position]
+            override fun getItemId(position: Int): Long = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+                val iptv = channels[position]
+                val view = (convertView as? FocusableRowView) ?: FocusableRowView(context, metrics).apply {
+                    asListRow()
+                    minimumHeight = metrics.dp(52f)
+                }
+                val programme = epgListProvider().currentProgrammes(iptv)?.now
+                val progress = if (showProgressProvider()) {
+                    programme?.let {
+                        val duration = it.endAt - it.startAt
+                        if (duration > 0) (System.currentTimeMillis() - it.startAt).toFloat() / duration else null
+                    }
+                } else null
+                view.bind(
+                    title = iptv.name,
+                    supporting = programme?.let { "${formatTime(it.startAt)} ${it.title}" },
+                    trailing = progress?.let { "${(it * 100).toInt()}%" },
+                )
+                return view
+            }
+        }
         channelList.setOnItemClickListener { _, _, position, _ ->
             val iptv = channels.getOrNull(position) ?: return@setOnItemClickListener
             onIptvSelected(iptv)
             resetAutoClose()
         }
+        var channelLongPressed = false
         channelList.setOnItemLongClickListener { _, _, position, _ ->
             val iptv = channels.getOrNull(position) ?: return@setOnItemLongClickListener false
             onFavoriteToggle(iptv)
             resetAutoClose()
             true
         }
+        channelList.setOnKeyListener { _, keyCode, event ->
+            val isSelect = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                keyCode == KeyEvent.KEYCODE_ENTER ||
+                keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+            if (isSelect) {
+                if (event.action == KeyEvent.ACTION_UP && channelLongPressed) {
+                    channelLongPressed = false
+                    return@setOnKeyListener true
+                }
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 1) {
+                    val iptv = channels.getOrNull(channelList.selectedItemPosition)
+                    if (iptv != null) {
+                        channelLongPressed = true
+                        onFavoriteToggle(iptv)
+                        resetAutoClose()
+                        return@setOnKeyListener true
+                    }
+                }
+            } else if (event.action == KeyEvent.ACTION_DOWN) {
+                channelLongPressed = false
+            }
+            false
+        }
+        channelList.setOnItemSelectedListener(object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (classic) {
+                    channels.getOrNull(position)?.let { bindEpg(it) }
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        })
         val current = currentIptvProvider()
         val index = channels.indexOf(current)
         if (index >= 0) channelList.setSelection(max(0, index - 3))

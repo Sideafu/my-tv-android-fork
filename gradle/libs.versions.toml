@@ -8,7 +8,9 @@ okhttp = "3.12.13"
 kotlinx-serialization = "1.7.0"
 androidasync = "3.1.0"
 exoplayer = "2.18.7"
+exoplayerFfmpeg = "2.18.7+1"
 zxing = "3.5.3"
+desugarJdkLibs = "2.1.2"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -20,7 +22,9 @@ androidasync = { module = "com.koushikdutta.async:androidasync", version.ref = "
 exoplayer = { module = "com.google.android.exoplayer:exoplayer", version.ref = "exoplayer" }
 exoplayer-hls = { module = "com.google.android.exoplayer:exoplayer-hls", version.ref = "exoplayer" }
 exoplayer-rtsp = { module = "com.google.android.exoplayer:exoplayer-rtsp", version.ref = "exoplayer" }
+exoplayer-ffmpeg-extension = { module = "org.jellyfin.exoplayer:exoplayer-ffmpeg-extension", version.ref = "exoplayerFfmpeg" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

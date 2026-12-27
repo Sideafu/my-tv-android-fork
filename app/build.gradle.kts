@@ -40,6 +40,7 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
@@ -85,11 +86,12 @@ dependencies {
     implementation(libs.exoplayer)
     implementation(libs.exoplayer.hls)
     implementation(libs.exoplayer.rtsp)
+    implementation(libs.exoplayer.ffmpeg.extension)
 
     // 二维码
     implementation(libs.zxing.core)
 
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)
 }

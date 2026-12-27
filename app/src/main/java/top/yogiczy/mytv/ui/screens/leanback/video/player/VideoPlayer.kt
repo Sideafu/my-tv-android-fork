@@ -57,7 +57,7 @@ abstract class LeanbackVideoPlayer(
 
     protected fun triggerError(error: PlaybackException?) {
         onErrorListeners.forEach { it(error) }
-        if(error != PlaybackException.LOAD_TIMEOUT) {
+        if (error != null && error != PlaybackException.LOAD_TIMEOUT) {
             loadTimeoutJob?.cancel()
             loadTimeoutJob = null
         }

@@ -109,6 +109,11 @@ class LeanbackQuickPanelView(
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+        if (event?.action == KeyEvent.ACTION_DOWN) resetAutoClose()
+        return super.dispatchKeyEvent(event)
+    }
+
     fun show() {
         visibility = View.VISIBLE
         refresh()

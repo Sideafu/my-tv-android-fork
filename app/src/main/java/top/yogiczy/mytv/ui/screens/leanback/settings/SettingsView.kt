@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -78,6 +79,7 @@ class LeanbackSettingsView(
     private var focusedCategory = LeanbackSettingsCategories.ABOUT
     private var rows: List<SettingsRow> = emptyList()
     private var selectedRowIndex = 0
+    private var selectLongPressed = false
 
     private val categoryAdapter = object : BaseAdapter() {
         private val categories = LeanbackSettingsCategories.entries
@@ -146,12 +148,27 @@ class LeanbackSettingsView(
         categoryList.adapter = categoryAdapter
         contentList.adapter = contentAdapter
         categoryList.setOnItemClickListener { _, _, position, _ ->
-            focusedCategory = LeanbackSettingsCategories.entries[position]
-            categoryAdapter.notifyDataSetChanged()
-            rebuildContent(0)
+            val category = LeanbackSettingsCategories.entries[position]
+            if (category != focusedCategory) {
+                focusedCategory = category
+                categoryAdapter.notifyDataSetChanged()
+                rebuildContent(0)
+            }
             contentList.requestFocus()
             contentList.post { contentList.requestFocus() }
         }
+        categoryList.setOnItemSelectedListener(object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val category = LeanbackSettingsCategories.entries.getOrNull(position) ?: return
+                if (category != focusedCategory) {
+                    focusedCategory = category
+                    categoryAdapter.notifyDataSetChanged()
+                    rebuildContent(0)
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        })
         contentList.setOnItemClickListener { _, _, position, _ ->
             val row = rows.getOrNull(position) ?: return@setOnItemClickListener
             selectedRowIndex = position
@@ -175,6 +192,26 @@ class LeanbackSettingsView(
             } else false
         }
         contentList.setOnKeyListener { _, keyCode, event ->
+            val isSelect = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                keyCode == KeyEvent.KEYCODE_ENTER ||
+                keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+            if (isSelect) {
+                if (event.action == KeyEvent.ACTION_UP && selectLongPressed) {
+                    selectLongPressed = false
+                    return@setOnKeyListener true
+                }
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 1) {
+                    val row = rows.getOrNull(contentList.selectedItemPosition)
+                    if (row?.longAction != null) {
+                        selectedRowIndex = contentList.selectedItemPosition
+                        selectLongPressed = true
+                        row.longAction.invoke()
+                        return@setOnKeyListener true
+                    }
+                }
+            } else if (event.action == KeyEvent.ACTION_DOWN) {
+                selectLongPressed = false
+            }
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && event.action == KeyEvent.ACTION_UP) {
                 categoryList.requestFocus()
                 true
@@ -186,6 +223,11 @@ class LeanbackSettingsView(
 
     fun requestInitialFocus() {
         categoryList.post { categoryList.requestFocus() }
+    }
+
+    /** 重新进入设置页时刷新当前分类，避免显示旧的配置/更新状态。 */
+    fun refreshOnShow() {
+        rebuildContent(contentList.selectedItemPosition.coerceAtLeast(0))
     }
 
     /** 返回 true 表示已消费 */

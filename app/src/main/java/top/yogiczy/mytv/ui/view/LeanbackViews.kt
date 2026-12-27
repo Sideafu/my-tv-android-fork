@@ -502,8 +502,9 @@ object Dialogs {
         onAdd: (() -> Unit)? = null,
     ) {
         val rows = items.toMutableList()
+        val adapter = SimpleTextAdapter(context, rows.map(label).toMutableList())
         val listView = android.widget.ListView(context).apply {
-            adapter = SimpleTextAdapter(context, rows.map(label).toMutableList())
+            this.adapter = adapter
             setBackgroundColor(UiColors.surface)
             divider = ColorDrawable(UiColors.surfaceVariant)
             dividerHeight = context.dp(1f)
@@ -527,15 +528,36 @@ object Dialogs {
                 onAdd?.invoke()
             }
         }
+        fun deleteAt(position: Int): Boolean {
+            if (position !in rows.indices || onDeleted == null) return false
+            val value = rows.removeAt(position)
+            adapter.submit(rows.map(label))
+            onDeleted.invoke(value)
+            return true
+        }
+        var selectLongPressed = false
         listView.setOnItemLongClickListener { _, _, position, _ ->
-            if (position in rows.indices && onDeleted != null) {
-                val value = rows[position]
-                onDeleted.invoke(value)
-                dialog.dismiss()
-                true
-            } else {
-                false
+            deleteAt(position)
+        }
+        listView.setOnKeyListener { _, keyCode, event ->
+            val isSelect = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                keyCode == KeyEvent.KEYCODE_ENTER ||
+                keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+            if (isSelect) {
+                if (event.action == KeyEvent.ACTION_UP && selectLongPressed) {
+                    selectLongPressed = false
+                    return@setOnKeyListener true
+                }
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 1 &&
+                    deleteAt(listView.selectedItemPosition)
+                ) {
+                    selectLongPressed = true
+                    return@setOnKeyListener true
+                }
+            } else if (event.action == KeyEvent.ACTION_DOWN) {
+                selectLongPressed = false
             }
+            false
         }
         // 当前项滚动到可见位置
         val currentIndex = rows.indexOf(current)
@@ -543,6 +565,7 @@ object Dialogs {
             listView.post { listView.setSelection((currentIndex - 2).coerceAtLeast(0)) }
         }
         dialog.show()
+        listView.post { listView.requestFocus() }
     }
 }
 

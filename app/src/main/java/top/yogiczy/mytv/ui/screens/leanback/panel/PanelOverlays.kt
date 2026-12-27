@@ -133,7 +133,7 @@ class LeanbackChannelNoView(
         text = buffer
         visibility = View.VISIBLE
         handler.removeCallbacks(confirmRunnable)
-        val delayMs = (4 - buffer.length).coerceAtLeast(1) * 1000L
+        val delayMs = (4 - buffer.length) * 1000L
         handler.postDelayed(confirmRunnable, delayMs)
     }
 

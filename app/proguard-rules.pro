@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# ExoPlayer FFmpeg extension is loaded reflectively by DefaultRenderersFactory.
+-keep class com.google.android.exoplayer2.ext.ffmpeg.FfmpegAudioRenderer { *; }
