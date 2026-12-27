@@ -11,6 +11,7 @@ exoplayer = "2.18.7"
 exoplayerFfmpeg = "2.18.7+1"
 zxing = "3.5.3"
 desugarJdkLibs = "2.1.2"
+multidex = "2.0.1"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -25,6 +26,7 @@ exoplayer-rtsp = { module = "com.google.android.exoplayer:exoplayer-rtsp", versi
 exoplayer-ffmpeg-extension = { module = "org.jellyfin.exoplayer:exoplayer-ffmpeg-extension", version.ref = "exoplayerFfmpeg" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+multidex = { module = "androidx.multidex:multidex", version.ref = "multidex" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

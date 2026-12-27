@@ -1,9 +1,9 @@
 package top.yogiczy.mytv
 
-import android.app.Application
+import androidx.multidex.MultiDexApplication
 import top.yogiczy.mytv.ui.utils.SP
 
-class MyTVApplication : Application() {
+class MyTVApplication : MultiDexApplication() {
     override fun onCreate() {
         super.onCreate()
 
